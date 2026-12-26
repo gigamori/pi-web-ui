@@ -125,3 +125,20 @@ was not updated to match:
   `text-popover-foreground`, `shadow-md`) were dropped from `dist/app.css`. Changed
   to `@source "../node_modules/@mariozechner/mini-lit/dist"` (this repo's own
   `node_modules`).
+- `example/package.json` and `example/tsconfig.json` (2026-12-26): `package.json` listed
+  `"@earendil-works/pi-ai": "file:../../ai"`, and the `paths` in `tsconfig.json` mapped
+  `@earendil-works/pi-agent-core`, `@earendil-works/pi-ai` and `@earendil-works/pi-tui` to
+  `../../agent/dist/index.d.ts`, `../../ai/dist/index.d.ts` and `../../tui/dist/index.d.ts`. These assumed the
+  pre-fork pi-mono monorepo layout, where `packages/ai`, `packages/agent` and `packages/tui` sat next to
+  `packages/web-ui`. After the fork there is no `<parent>/ai`: `npm install` in `example/` linked
+  `node_modules/@earendil-works/pi-ai` to that missing directory and recorded `../../ai` in the lock, and the
+  three `paths` entries named no file (the type check passed only because the compiler fell back to this repo's
+  own `node_modules`). `package.json` now depends on the registry versions
+  `@earendil-works/pi-agent-core` and `@earendil-works/pi-ai`, both `1.11.0` like the root `package.json`
+  (pi-agent-core is added because `example/src/main.ts` imports `Agent` from it; pi-tui is not, because no file
+  under `example/src` imports it), and `paths` keeps only `*` and `@gigamori/pi-web-ui`. Set up the example with
+  `npm ci` and `npm run build` in the repo root, then `npm install` in `example/`. No `CHANGELOG.md` entry:
+  `example/` is the private `pi-web-ui-example` package and not part of `@gigamori/pi-web-ui`'s `exports`, and
+  this changes neither the package's API, dependencies nor behavior. Because the example now has its own
+  `node_modules/@earendil-works/pi-ai`, Vite's dependency optimizer loads pi-ai from two directories (the
+  example's and this repo's own `node_modules`); it is not fixed here.
