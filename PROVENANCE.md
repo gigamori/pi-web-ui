@@ -109,7 +109,8 @@ Behavioral changes made in this fork that upstream `packages/web-ui` does not ha
   `CustomProviderCard` has `confirmDelete` and `status.error`; `SessionListDialog` and `CustomProviderDialog` keep
   the state for the inline question and message; i18n has the new keys `Delete this provider?` and `Dismiss`.
   Observed in a VS Code webview with the unmodified code: the calls ran and Chromium logged
-  `Ignored call to 'alert()'`. See `CHANGELOG.md` (Unreleased → Changed).
+  `Ignored call to 'alert()'`. `ProvidersModelsTab` renders its cards with `repeat` keyed by provider id (upstream
+  uses `map`), so an inline question stays with its provider. See `CHANGELOG.md` (Unreleased → Changed).
 
 ## Fork-layout follow-ups
 

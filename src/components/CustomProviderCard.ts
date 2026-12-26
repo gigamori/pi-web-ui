@@ -1,6 +1,6 @@
 import { i18n } from "@mariozechner/mini-lit";
 import { Button } from "@mariozechner/mini-lit/dist/Button.js";
-import { html, LitElement, type TemplateResult } from "lit";
+import { html, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { CustomProvider } from "../storage/stores/custom-providers-store.ts";
 
@@ -24,6 +24,29 @@ export class CustomProviderCard extends LitElement {
 
 	protected createRenderRoot() {
 		return this;
+	}
+
+	// A host that renders its cards by position can hand this element another provider; the question
+	// asked for the previous one must not stay and delete the new one.
+	protected override willUpdate(changed: PropertyValues<this>) {
+		if (changed.has("provider") && changed.get("provider")?.id !== this.provider?.id) this.confirmingDelete = false;
+	}
+
+	// The clicked button is replaced by the question, so the focus moves into it (Enter there confirms
+	// nothing); Cancel gives it back to the Delete button.
+	private async askDelete() {
+		this.confirmingDelete = true;
+		await this.updateComplete;
+		this.querySelector<HTMLElement>("[data-delete-question]")?.focus();
+	}
+
+	private async cancelDelete() {
+		this.confirmingDelete = false;
+		await this.updateComplete;
+		const label = i18n("Delete");
+		Array.from(this.querySelectorAll("button"))
+			.find((button) => button.textContent?.trim() === label)
+			?.focus();
 	}
 
 	private renderStatus(): TemplateResult {
@@ -78,7 +101,13 @@ export class CustomProviderCard extends LitElement {
 					${
 						this.confirmingDelete
 							? html`
-								<div class="flex items-center gap-2" role="alertdialog">
+								<div
+									class="flex items-center gap-2 outline-none"
+									role="alertdialog"
+									aria-label=${i18n("Delete this provider?")}
+									tabindex="-1"
+									data-delete-question
+								>
 									<span class="text-sm text-destructive">${i18n("Delete this provider?")}</span>
 									${Button({
 										onClick: () => {
@@ -90,9 +119,7 @@ export class CustomProviderCard extends LitElement {
 										children: i18n("Delete"),
 									})}
 									${Button({
-										onClick: () => {
-											this.confirmingDelete = false;
-										},
+										onClick: () => this.cancelDelete(),
 										variant: "ghost",
 										size: "sm",
 										children: i18n("Cancel"),
@@ -125,7 +152,7 @@ export class CustomProviderCard extends LitElement {
 							this.onDelete
 								? Button({
 										onClick: () => {
-											if (this.confirmDelete) this.confirmingDelete = true;
+											if (this.confirmDelete) this.askDelete();
 											else this.onDelete?.(this.provider);
 										},
 										variant: "ghost",

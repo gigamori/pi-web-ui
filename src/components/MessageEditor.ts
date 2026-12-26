@@ -80,7 +80,20 @@ export class MessageEditor extends LitElement {
 	// editor frame. Shown inline because a sandboxed host (e.g. a VS Code webview without allow-modals)
 	// ignores window.alert. A new attachment action and the dismiss button clear it; sending does not.
 	// A host that reuses one editor for several conversations clears it when the conversation changes.
-	@property() attachmentErrors: string[] = [];
+	// An assignment from outside also drops the reasons that actions still running would add later, so
+	// a file still being read when the conversation changes does not report into the next one.
+	@property()
+	get attachmentErrors(): string[] {
+		return this._attachmentErrors;
+	}
+
+	set attachmentErrors(errors: string[]) {
+		this.attachmentErrorGeneration++;
+		this.writeAttachmentErrors(errors);
+	}
+
+	private _attachmentErrors: string[] = [];
+	private attachmentErrorGeneration = 0;
 	@property() maxFiles = 10;
 	@property() maxFileSize = 20 * 1024 * 1024; // 20MB
 	@property() acceptedTypes = DEFAULT_ACCEPTED_TYPES;
@@ -153,9 +166,10 @@ export class MessageEditor extends LitElement {
 		if (imageFiles.length > 0) {
 			e.preventDefault(); // Prevent default paste behavior
 			this.clearAttachmentErrors();
+			const generation = this.attachmentErrorGeneration;
 
 			if (imageFiles.length + this.attachments.length > this.maxFiles) {
-				this.addAttachmentError(`Maximum ${this.maxFiles} files allowed`);
+				this.addAttachmentError(generation, `Maximum ${this.maxFiles} files allowed`);
 				return;
 			}
 
@@ -165,7 +179,10 @@ export class MessageEditor extends LitElement {
 			for (const file of imageFiles) {
 				try {
 					if (file.size > this.maxFileSize) {
-						this.addAttachmentError(`Image exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`);
+						this.addAttachmentError(
+							generation,
+							`Image exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`,
+						);
 						continue;
 					}
 
@@ -173,7 +190,7 @@ export class MessageEditor extends LitElement {
 					newAttachments.push(attachment);
 				} catch (error) {
 					console.error("Error processing pasted image:", error);
-					this.addAttachmentError(`Failed to process pasted image: ${String(error)}`);
+					this.addAttachmentError(generation, `Failed to process pasted image: ${String(error)}`);
 				}
 			}
 
@@ -189,13 +206,20 @@ export class MessageEditor extends LitElement {
 
 	// Appended when a file is refused, not collected at the end of an action, so an error from an action
 	// still running is not overwritten by the next one.
-	private addAttachmentError(message: string) {
-		this.attachmentErrors = [...this.attachmentErrors, message];
+	private addAttachmentError(generation: number, message: string) {
+		if (generation !== this.attachmentErrorGeneration) return;
+		this.writeAttachmentErrors([...this._attachmentErrors, message]);
 	}
 
 	private clearAttachmentErrors = () => {
-		if (this.attachmentErrors.length > 0) this.attachmentErrors = [];
+		if (this._attachmentErrors.length > 0) this.writeAttachmentErrors([]);
 	};
+
+	private writeAttachmentErrors(errors: string[]) {
+		const old = this._attachmentErrors;
+		this._attachmentErrors = errors;
+		this.requestUpdate("attachmentErrors", old);
+	}
 
 	private handleSend = () => {
 		this.onSend?.(this.value, this.attachments);
@@ -210,9 +234,10 @@ export class MessageEditor extends LitElement {
 		const files = Array.from(input.files || []);
 		if (files.length === 0) return;
 		this.clearAttachmentErrors();
+		const generation = this.attachmentErrorGeneration;
 
 		if (files.length + this.attachments.length > this.maxFiles) {
-			this.addAttachmentError(`Maximum ${this.maxFiles} files allowed`);
+			this.addAttachmentError(generation, `Maximum ${this.maxFiles} files allowed`);
 			input.value = "";
 			return;
 		}
@@ -224,6 +249,7 @@ export class MessageEditor extends LitElement {
 			try {
 				if (file.size > this.maxFileSize) {
 					this.addAttachmentError(
+						generation,
 						`${file.name} exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`,
 					);
 					continue;
@@ -233,7 +259,7 @@ export class MessageEditor extends LitElement {
 				newAttachments.push(attachment);
 			} catch (error) {
 				console.error(`Error processing ${file.name}:`, error);
-				this.addAttachmentError(`Failed to process ${file.name}: ${String(error)}`);
+				this.addAttachmentError(generation, `Failed to process ${file.name}: ${String(error)}`);
 			}
 		}
 
@@ -274,9 +300,10 @@ export class MessageEditor extends LitElement {
 		const files = Array.from(e.dataTransfer?.files || []);
 		if (files.length === 0) return;
 		this.clearAttachmentErrors();
+		const generation = this.attachmentErrorGeneration;
 
 		if (files.length + this.attachments.length > this.maxFiles) {
-			this.addAttachmentError(`Maximum ${this.maxFiles} files allowed`);
+			this.addAttachmentError(generation, `Maximum ${this.maxFiles} files allowed`);
 			return;
 		}
 
@@ -287,6 +314,7 @@ export class MessageEditor extends LitElement {
 			try {
 				if (file.size > this.maxFileSize) {
 					this.addAttachmentError(
+						generation,
 						`${file.name} exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`,
 					);
 					continue;
@@ -296,7 +324,7 @@ export class MessageEditor extends LitElement {
 				newAttachments.push(attachment);
 			} catch (error) {
 				console.error(`Error processing ${file.name}:`, error);
-				this.addAttachmentError(`Failed to process ${file.name}: ${String(error)}`);
+				this.addAttachmentError(generation, `Failed to process ${file.name}: ${String(error)}`);
 			}
 		}
 

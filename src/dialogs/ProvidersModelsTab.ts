@@ -3,6 +3,7 @@ import { i18n } from "@mariozechner/mini-lit";
 import { Select } from "@mariozechner/mini-lit/dist/Select.js";
 import { html, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { repeat } from "lit/directives/repeat.js";
 import "../components/CustomProviderCard.ts";
 import "../components/ProviderKeyInput.ts";
 import { getAppStorage } from "../storage/app-storage.ts";
@@ -128,7 +129,9 @@ export class ProvidersModelsTab extends SettingsTab {
 						`
 						: html`
 							<div class="flex flex-col gap-4">
-								${this.customProviders.map(
+								${repeat(
+									this.customProviders,
+									(provider) => provider.id,
 									(provider) => html`
 										<custom-provider-card
 											.provider=${provider}

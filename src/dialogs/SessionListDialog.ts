@@ -44,14 +44,20 @@ export class SessionListDialog extends DialogBase {
 		}
 	}
 
-	private askDelete(sessionId: string, event: Event) {
+	// The clicked button is replaced by the question, so the focus moves into it (Enter there confirms
+	// nothing); Cancel gives it back to the row's delete button.
+	private async askDelete(sessionId: string, event: Event) {
 		event.stopPropagation();
 		this.pendingDeleteId = sessionId;
+		await this.updateComplete;
+		this.querySelector<HTMLElement>("[data-delete-question]")?.focus();
 	}
 
-	private cancelDelete(event: Event) {
+	private async cancelDelete(sessionId: string, event: Event) {
 		event.stopPropagation();
 		this.pendingDeleteId = undefined;
+		await this.updateComplete;
+		this.querySelector<HTMLElement>(`[data-delete-button="${CSS.escape(sessionId)}"]`)?.focus();
 	}
 
 	private async handleDelete(sessionId: string, event: Event) {
@@ -142,7 +148,13 @@ export class SessionListDialog extends DialogBase {
 												${
 													this.pendingDeleteId === session.id
 														? html`
-															<div class="flex items-center gap-2 text-sm" role="alertdialog">
+															<div
+																class="flex items-center gap-2 text-sm outline-none"
+																role="alertdialog"
+																aria-label=${i18n("Delete this session?")}
+																tabindex="-1"
+																data-delete-question
+															>
 																<span class="text-destructive">${i18n("Delete this session?")}</span>
 																<button
 																	class="px-2 py-1 rounded bg-destructive text-white hover:bg-destructive/90"
@@ -152,7 +164,7 @@ export class SessionListDialog extends DialogBase {
 																</button>
 																<button
 																	class="px-2 py-1 rounded border border-border hover:bg-secondary"
-																	@click=${(e: Event) => this.cancelDelete(e)}
+																	@click=${(e: Event) => this.cancelDelete(session.id, e)}
 																>
 																	${i18n("Cancel")}
 																</button>
@@ -160,9 +172,10 @@ export class SessionListDialog extends DialogBase {
 														`
 														: html`
 															<button
-																class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/10 text-destructive transition-opacity"
+																class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded hover:bg-destructive/10 text-destructive transition-opacity"
 																@click=${(e: Event) => this.askDelete(session.id, e)}
 																title=${i18n("Delete")}
+																data-delete-button=${session.id}
 															>
 																<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 																	<path d="M3 6h18"></path>
