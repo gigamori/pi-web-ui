@@ -89,8 +89,8 @@ Behavioral changes made in this fork that upstream `packages/web-ui` does not ha
   (Unreleased → Fixed).
 - `example/src/main.ts` (2026-12-06): the demo's initial model is `getModel("anthropic", "claude-sonnet-5-5")`
   instead of `claude-sonnet-4-5-20250929`. That id is in pi v1.7.0's `anthropic.json` catalog but not in v1.8.0's,
-  so `getModel` returned `undefined` there. `claude-sonnet-5-5` is in both. Example only: `src` and the published
-  package are unchanged, and `example` is outside the build and check gates, so there is no `CHANGELOG.md` entry.
+  so `getModel` returned `undefined` there. `claude-sonnet-5-5` is in both. Example only: `src`, the package's
+  `exports` and its behavior are unchanged, so there is no `CHANGELOG.md` entry.
   The same id still appears in the `src/utils/test-sessions.ts` fixture, which does not query the catalog.
 - `src/components/ProviderKeyInput.ts` (2026-12-06): `TEST_MODELS` uses `grok-4.3` for `xai` and `glm-5.3-flash`
   for `zai`, instead of `grok-4-fast-non-reasoning` and `glm-4.5-air`. Neither old id is in the pi-ai catalog
@@ -140,4 +140,6 @@ was not updated to match:
   not depend on goes in the root's `devDependencies` (`example/README.md`, Setup). Set up the example with
   `npm ci` and `npm run build` in the repo root, then `npm install` in `example/`. No `CHANGELOG.md` entry:
   `example/` is the private `pi-web-ui-example` package and not part of `@gigamori/pi-web-ui`'s `exports`, and
-  this changes neither the package's API, dependencies nor behavior.
+  this changes neither the package's API, dependencies nor behavior. The same layout left `example/README.md`
+  linking pi-ai's documentation as `../../ai/README.md` (now its npm page) and the example's `check` script
+  running `tsgo`, which no package here declares (now `tsc --noEmit`, from the example's own `typescript`).

@@ -67,5 +67,5 @@ example/
 ## Learn More
 
 - [Pi Web UI Documentation](../README.md)
-- [Pi AI Documentation](../../ai/README.md)
+- [Pi AI Documentation](https://www.npmjs.com/package/@earendil-works/pi-ai)
 - [Mini Lit Documentation](https://github.com/badlogic/mini-lit)
