@@ -141,4 +141,8 @@ was not updated to match:
   `example/` is the private `pi-web-ui-example` package and not part of `@gigamori/pi-web-ui`'s `exports`, and
   this changes neither the package's API, dependencies nor behavior. Because the example now has its own
   `node_modules/@earendil-works/pi-ai`, Vite's dependency optimizer loads pi-ai from two directories (the
-  example's and this repo's own `node_modules`); it is not fixed here.
+  example's and this repo's own `node_modules`); it is not fixed here. The two pi versions in
+  `example/package.json` must equal the ones in the root `package.json`: the bump-pi script
+  `pi-pin-follow.mjs` rewrites only the root `package.json`, so update `example/package.json` by hand. If they
+  differ, `npx tsc --noEmit` in `example/` fails at `chatPanel.setAgent(agent, ...)` in `src/main.ts` (TS2345,
+  the two `Agent` types have separate declarations).
