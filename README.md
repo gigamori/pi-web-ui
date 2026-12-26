@@ -545,6 +545,8 @@ Other formats are rejected with `Unsupported file type: <mime>`, and a PDF, DOCX
 
 A file the editor refuses (more than `maxFiles`, a file over `maxFileSize`, or one `loadAttachment` throws for) is reported in a `role="alert"` row inside the editor frame, not with `window.alert()` (a sandboxed host such as a VS Code webview ignores it). The reasons are in `MessageEditor.attachmentErrors` (`string[]`, public): a new attachment action and the row's dismiss button clear them, sending does not. A host that switches one editor between conversations (`setInput`) sets `attachmentErrors = []` when the conversation changes; the assignment also drops the reasons that actions still running would add later.
 
+`MessageEditor.discardRunningAttachmentActions(): boolean` drops the results of the attachment actions (paste, file select, drop) that are still running. A read cannot be stopped, so each action still runs to its end; it then adds neither its files nor the reasons it refused files, and does not call `onFilesChange`. `processingFiles` turns false at once (an action that starts after the call sets it again), and the method returns whether any action was running. Assigning `attachments` or `attachmentErrors` drops no file. A host that switches one editor between conversations calls it when the conversation changes, so that a file still being read does not land in the next conversation; it leaves the reasons already shown (`attachmentErrors = []` clears those). A host that never calls it sees no change.
+
 ## CORS Proxy
 
 For browser environments with CORS restrictions:

@@ -94,6 +94,9 @@ export class MessageEditor extends LitElement {
 
 	private _attachmentErrors: string[] = [];
 	private attachmentErrorGeneration = 0;
+	// Advanced only by discardRunningAttachmentActions(): an action that began before an advance adds nothing.
+	private attachmentActionGeneration = 0;
+	private runningAttachmentActions = 0;
 	@property() maxFiles = 10;
 	@property() maxFileSize = 20 * 1024 * 1024; // 20MB
 	@property() acceptedTypes = DEFAULT_ACCEPTED_TYPES;
@@ -122,6 +125,41 @@ export class MessageEditor extends LitElement {
 		clearTimeout(this.dragIdleTimer);
 		this.isDragging = on;
 		if (on) this.dragIdleTimer = setTimeout(() => this.setDragging(false), 1000);
+	}
+
+	/**
+	 * Drops the results of the attachment actions (paste, file select, drop) that are still running.
+	 * A read cannot be stopped, so each action still runs to its end; it then adds neither its files
+	 * nor the reasons it refused files, and does not call `onFilesChange`. `processingFiles` turns
+	 * false at once; an action that starts after this call sets it again. Returns whether any action
+	 * was running.
+	 * Assigning `attachments` or `attachmentErrors` drops no file. A host that reuses one editor for
+	 * several conversations calls this when the conversation changes, so that a file still being read
+	 * does not land in the next one. It leaves the reasons already shown; `attachmentErrors = []`
+	 * clears those.
+	 */
+	discardRunningAttachmentActions(): boolean {
+		const running = this.runningAttachmentActions > 0;
+		this.attachmentActionGeneration++;
+		this.attachmentErrorGeneration++;
+		this.runningAttachmentActions = 0;
+		this.processingFiles = false;
+		return running;
+	}
+
+	private beginAttachmentAction(): number {
+		this.runningAttachmentActions++;
+		this.processingFiles = true;
+		return this.attachmentActionGeneration;
+	}
+
+	// An action that discarded results ends without a trace: it adds nothing and leaves processingFiles alone.
+	private endAttachmentAction(action: number, newAttachments: Attachment[]) {
+		if (action !== this.attachmentActionGeneration) return;
+		this.runningAttachmentActions--;
+		this.attachments = [...this.attachments, ...newAttachments];
+		this.onFilesChange?.(this.attachments);
+		this.processingFiles = false;
 	}
 
 	private handleTextareaInput = (e: Event) => {
@@ -173,7 +211,7 @@ export class MessageEditor extends LitElement {
 				return;
 			}
 
-			this.processingFiles = true;
+			const action = this.beginAttachmentAction();
 			const newAttachments: Attachment[] = [];
 
 			for (const file of imageFiles) {
@@ -194,9 +232,7 @@ export class MessageEditor extends LitElement {
 				}
 			}
 
-			this.attachments = [...this.attachments, ...newAttachments];
-			this.onFilesChange?.(this.attachments);
-			this.processingFiles = false;
+			this.endAttachmentAction(action, newAttachments);
 		}
 	};
 
@@ -242,7 +278,7 @@ export class MessageEditor extends LitElement {
 			return;
 		}
 
-		this.processingFiles = true;
+		const action = this.beginAttachmentAction();
 		const newAttachments: Attachment[] = [];
 
 		for (const file of files) {
@@ -263,9 +299,7 @@ export class MessageEditor extends LitElement {
 			}
 		}
 
-		this.attachments = [...this.attachments, ...newAttachments];
-		this.onFilesChange?.(this.attachments);
-		this.processingFiles = false;
+		this.endAttachmentAction(action, newAttachments);
 		input.value = ""; // Reset input
 	}
 
@@ -307,7 +341,7 @@ export class MessageEditor extends LitElement {
 			return;
 		}
 
-		this.processingFiles = true;
+		const action = this.beginAttachmentAction();
 		const newAttachments: Attachment[] = [];
 
 		for (const file of files) {
@@ -328,9 +362,7 @@ export class MessageEditor extends LitElement {
 			}
 		}
 
-		this.attachments = [...this.attachments, ...newAttachments];
-		this.onFilesChange?.(this.attachments);
-		this.processingFiles = false;
+		this.endAttachmentAction(action, newAttachments);
 	};
 
 	override firstUpdated() {

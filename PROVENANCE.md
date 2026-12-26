@@ -111,6 +111,12 @@ Behavioral changes made in this fork that upstream `packages/web-ui` does not ha
   Observed in a VS Code webview with the unmodified code: the calls ran and Chromium logged
   `Ignored call to 'alert()'`. `ProvidersModelsTab` renders its cards with `repeat` keyed by provider id (upstream
   uses `map`), so an inline question stays with its provider. See `CHANGELOG.md` (Unreleased → Changed).
+- `src/components/MessageEditor.ts` (2026-12-26): a public `discardRunningAttachmentActions(): boolean`. Each
+  paste, file select and drop takes a generation when it starts (`beginAttachmentAction`) and checks it when it ends
+  (`endAttachmentAction`); the method advances the generation, so an action still running adds neither files nor
+  refusal reasons, and `processingFiles` is cleared at once. In the upstream snapshot every action appends to the
+  editor's current `attachments` whenever it ends, so a file still being read when a host switched conversations
+  landed in the next one. See `CHANGELOG.md` (Unreleased → Added).
 
 ## Fork-layout follow-ups
 
