@@ -4,9 +4,19 @@ This is a minimal example showing how to use `@gigamori/pi-web-ui` in a web appl
 
 ## Setup
 
+The example builds against this repository's `dist/` and uses the `@earendil-works/pi-*` packages from the repository root's `node_modules`, so set up the root first:
+
 ```bash
+# in the repository root
+npm ci
+npm run build
+
+# then in example/
+cd example
 npm install
 ```
+
+`example/package.json` lists no `@earendil-works/pi-*` package: the example uses the versions the root `package.json` depends on, so a pi bump in the root applies here too. If the example needs a pi package the root does not depend on, add it to the root's `devDependencies`, not to `example/package.json`.
 
 ## Development
 

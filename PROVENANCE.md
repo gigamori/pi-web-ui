@@ -133,16 +133,11 @@ was not updated to match:
   `packages/web-ui`. After the fork there is no `<parent>/ai`: `npm install` in `example/` linked
   `node_modules/@earendil-works/pi-ai` to that missing directory and recorded `../../ai` in the lock, and the
   three `paths` entries named no file (the type check passed only because the compiler fell back to this repo's
-  own `node_modules`). `package.json` now depends on the registry versions
-  `@earendil-works/pi-agent-core` and `@earendil-works/pi-ai`, both `1.11.0` like the root `package.json`
-  (pi-agent-core is added because `example/src/main.ts` imports `Agent` from it; pi-tui is not, because no file
-  under `example/src` imports it), and `paths` keeps only `*` and `@gigamori/pi-web-ui`. Set up the example with
+  own `node_modules`). `example/package.json` now lists no `@earendil-works/pi-*` package, and `paths` keeps only
+  `*` and `@gigamori/pi-web-ui`: the example's imports of pi-agent-core and pi-ai resolve to this repo's own
+  `node_modules`, the same copies `dist/` uses, so the compiler and Vite load each from one directory and the
+  example follows the root `package.json` when pi is bumped. A pi package the example needs and the root does
+  not depend on goes in the root's `devDependencies` (`example/README.md`, Setup). Set up the example with
   `npm ci` and `npm run build` in the repo root, then `npm install` in `example/`. No `CHANGELOG.md` entry:
   `example/` is the private `pi-web-ui-example` package and not part of `@gigamori/pi-web-ui`'s `exports`, and
-  this changes neither the package's API, dependencies nor behavior. Because the example now has its own
-  `node_modules/@earendil-works/pi-ai`, Vite's dependency optimizer loads pi-ai from two directories (the
-  example's and this repo's own `node_modules`); it is not fixed here. The two pi versions in
-  `example/package.json` must equal the ones in the root `package.json`: the bump-pi script
-  `pi-pin-follow.mjs` rewrites only the root `package.json`, so update `example/package.json` by hand. If they
-  differ, `npx tsc --noEmit` in `example/` fails at `chatPanel.setAgent(agent, ...)` in `src/main.ts` (TS2345,
-  the two `Agent` types have separate declarations).
+  this changes neither the package's API, dependencies nor behavior.
