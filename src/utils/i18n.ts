@@ -167,6 +167,8 @@ declare module "@mariozechner/mini-lit" {
 		"Load a previous conversation": string;
 		"No sessions yet": string;
 		"Delete this session?": string;
+		"Delete this provider?": string;
+		Dismiss: string;
 		Today: string;
 		Yesterday: string;
 		"{days} days ago": string;
@@ -386,6 +388,8 @@ export const translations = {
 		"Load a previous conversation": "Load a previous conversation",
 		"No sessions yet": "No sessions yet",
 		"Delete this session?": "Delete this session?",
+		"Delete this provider?": "Delete this provider?",
+		Dismiss: "Dismiss",
 		Today: "Today",
 		Yesterday: "Yesterday",
 		"{days} days ago": "{days} days ago",
@@ -608,6 +612,8 @@ export const translations = {
 		"Load a previous conversation": "Frühere Konversation laden",
 		"No sessions yet": "Noch keine Sitzungen",
 		"Delete this session?": "Diese Sitzung löschen?",
+		"Delete this provider?": "Diesen Anbieter löschen?",
+		Dismiss: "Schließen",
 		Today: "Heute",
 		Yesterday: "Gestern",
 		"{days} days ago": "vor {days} Tagen",

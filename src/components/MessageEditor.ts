@@ -6,7 +6,7 @@ import { html, LitElement } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import { createRef, ref } from "lit/directives/ref.js";
-import { Brain, Loader2, Paperclip, Send, Sparkles, Square } from "lucide";
+import { Brain, Loader2, Paperclip, Send, Sparkles, Square, X } from "lucide";
 import { type Attachment, type LoadAttachmentOptions, loadAttachment } from "../utils/attachment-utils.ts";
 import { i18n } from "../utils/i18n.ts";
 import "./AttachmentTile.ts";
@@ -76,6 +76,11 @@ export class MessageEditor extends LitElement {
 	@property() onThinkingChange?: (level: ThinkingLevel) => void;
 	@property() onFilesChange?: (files: Attachment[]) => void;
 	@property() attachments: Attachment[] = [];
+	// Why attachments were refused or could not be read (limit exceeded, load failure), shown inside the
+	// editor frame. Shown inline because a sandboxed host (e.g. a VS Code webview without allow-modals)
+	// ignores window.alert. A new attachment action and the dismiss button clear it; sending does not.
+	// A host that reuses one editor for several conversations clears it when the conversation changes.
+	@property() attachmentErrors: string[] = [];
 	@property() maxFiles = 10;
 	@property() maxFileSize = 20 * 1024 * 1024; // 20MB
 	@property() acceptedTypes = DEFAULT_ACCEPTED_TYPES;
@@ -147,9 +152,10 @@ export class MessageEditor extends LitElement {
 		// If we found images, process them
 		if (imageFiles.length > 0) {
 			e.preventDefault(); // Prevent default paste behavior
+			this.clearAttachmentErrors();
 
 			if (imageFiles.length + this.attachments.length > this.maxFiles) {
-				alert(`Maximum ${this.maxFiles} files allowed`);
+				this.addAttachmentError(`Maximum ${this.maxFiles} files allowed`);
 				return;
 			}
 
@@ -159,7 +165,7 @@ export class MessageEditor extends LitElement {
 			for (const file of imageFiles) {
 				try {
 					if (file.size > this.maxFileSize) {
-						alert(`Image exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`);
+						this.addAttachmentError(`Image exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`);
 						continue;
 					}
 
@@ -167,7 +173,7 @@ export class MessageEditor extends LitElement {
 					newAttachments.push(attachment);
 				} catch (error) {
 					console.error("Error processing pasted image:", error);
-					alert(`Failed to process pasted image: ${String(error)}`);
+					this.addAttachmentError(`Failed to process pasted image: ${String(error)}`);
 				}
 			}
 
@@ -181,6 +187,16 @@ export class MessageEditor extends LitElement {
 		return { acceptUnsupported: this.acceptUnsupportedFiles };
 	}
 
+	// Appended when a file is refused, not collected at the end of an action, so an error from an action
+	// still running is not overwritten by the next one.
+	private addAttachmentError(message: string) {
+		this.attachmentErrors = [...this.attachmentErrors, message];
+	}
+
+	private clearAttachmentErrors = () => {
+		if (this.attachmentErrors.length > 0) this.attachmentErrors = [];
+	};
+
 	private handleSend = () => {
 		this.onSend?.(this.value, this.attachments);
 	};
@@ -193,9 +209,10 @@ export class MessageEditor extends LitElement {
 		const input = e.target as HTMLInputElement;
 		const files = Array.from(input.files || []);
 		if (files.length === 0) return;
+		this.clearAttachmentErrors();
 
 		if (files.length + this.attachments.length > this.maxFiles) {
-			alert(`Maximum ${this.maxFiles} files allowed`);
+			this.addAttachmentError(`Maximum ${this.maxFiles} files allowed`);
 			input.value = "";
 			return;
 		}
@@ -206,7 +223,9 @@ export class MessageEditor extends LitElement {
 		for (const file of files) {
 			try {
 				if (file.size > this.maxFileSize) {
-					alert(`${file.name} exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`);
+					this.addAttachmentError(
+						`${file.name} exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`,
+					);
 					continue;
 				}
 
@@ -214,7 +233,7 @@ export class MessageEditor extends LitElement {
 				newAttachments.push(attachment);
 			} catch (error) {
 				console.error(`Error processing ${file.name}:`, error);
-				alert(`Failed to process ${file.name}: ${String(error)}`);
+				this.addAttachmentError(`Failed to process ${file.name}: ${String(error)}`);
 			}
 		}
 
@@ -254,9 +273,10 @@ export class MessageEditor extends LitElement {
 
 		const files = Array.from(e.dataTransfer?.files || []);
 		if (files.length === 0) return;
+		this.clearAttachmentErrors();
 
 		if (files.length + this.attachments.length > this.maxFiles) {
-			alert(`Maximum ${this.maxFiles} files allowed`);
+			this.addAttachmentError(`Maximum ${this.maxFiles} files allowed`);
 			return;
 		}
 
@@ -266,7 +286,9 @@ export class MessageEditor extends LitElement {
 		for (const file of files) {
 			try {
 				if (file.size > this.maxFileSize) {
-					alert(`${file.name} exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`);
+					this.addAttachmentError(
+						`${file.name} exceeds maximum size of ${Math.round(this.maxFileSize / 1024 / 1024)}MB`,
+					);
 					continue;
 				}
 
@@ -274,7 +296,7 @@ export class MessageEditor extends LitElement {
 				newAttachments.push(attachment);
 			} catch (error) {
 				console.error(`Error processing ${file.name}:`, error);
-				alert(`Failed to process ${file.name}: ${String(error)}`);
+				this.addAttachmentError(`Failed to process ${file.name}: ${String(error)}`);
 			}
 		}
 
@@ -327,6 +349,31 @@ export class MessageEditor extends LitElement {
 										></attachment-tile>
 									`,
 								)}
+							</div>
+						`
+						: ""
+				}
+
+				<!-- Attachment errors -->
+				${
+					this.attachmentErrors.length > 0
+						? html`
+							<div
+								role="alert"
+								class="mx-3 mt-2 flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+							>
+								<ul class="min-w-0 flex-1 max-h-24 overflow-y-auto break-words">
+									${this.attachmentErrors.map((message) => html`<li>${message}</li>`)}
+								</ul>
+								<button
+									type="button"
+									class="shrink-0 rounded p-0.5 hover:bg-destructive/10"
+									title=${i18n("Dismiss")}
+									aria-label=${i18n("Dismiss")}
+									@click=${this.clearAttachmentErrors}
+								>
+									${icon(X, "xs")}
+								</button>
 							</div>
 						`
 						: ""

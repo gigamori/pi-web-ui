@@ -543,6 +543,8 @@ PDF.js runs on the page's main thread: the package imports PDF.js's worker modul
 
 Other formats are rejected with `Unsupported file type: <mime>`, and a PDF, DOCX, PPTX or Excel file whose text cannot be read (encrypted, damaged, or another format under that name) with `Failed to process ...`, unless `loadAttachment` gets `{ acceptUnsupported: true }`. It then returns `{ type: 'document', storeOnly: true, content }` with the original bytes in `content` and no `extractedText` or `preview`. `convertAttachments` skips such an attachment (no content block for the model), so the host decides how the bytes are used. Hosts using the editor set `acceptUnsupportedFiles` on `AgentInterface` (or `MessageEditor`), and usually `acceptedTypes` too (for example `*/*`) so the picker offers every file. `MessageEditor` and `AgentInterface` also expose `showAttachmentButton`/`enableAttachments` to show or hide the paperclip button.
 
+A file the editor refuses (more than `maxFiles`, a file over `maxFileSize`, or one `loadAttachment` throws for) is reported in a `role="alert"` row inside the editor frame, not with `window.alert()` (a sandboxed host such as a VS Code webview ignores it). The reasons are in `MessageEditor.attachmentErrors` (`string[]`, public): a new attachment action and the row's dismiss button clear them, sending does not. A host that switches one editor between conversations (`setInput`) sets `attachmentErrors = []` when the conversation changes.
+
 ## CORS Proxy
 
 For browser environments with CORS restrictions:
@@ -575,6 +577,8 @@ SettingsDialog.open([
   new ApiKeysTab(),         // API keys per provider
 ]);
 ```
+
+None of the dialogs calls `window.alert()` or `window.confirm()` (a sandboxed host ignores both). `SessionListDialog` asks `Delete this session?` in the session's row, `ProvidersModelsTab` asks `Delete this provider?` in the provider's card (`CustomProviderCard.confirmDelete`) and shows a failed refresh on the card, and `CustomProviderDialog` shows a failed save beside its Save button.
 
 ### SessionListDialog
 

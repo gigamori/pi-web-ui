@@ -11,6 +11,9 @@ import { i18n } from "../utils/i18n.ts";
 export class SessionListDialog extends DialogBase {
 	@state() private sessions: SessionMetadata[] = [];
 	@state() private loading = true;
+	// The session whose row asks for a delete confirmation. window.confirm is ignored by a sandboxed
+	// host (e.g. a VS Code webview without allow-modals), so the row asks inline.
+	@state() private pendingDeleteId: string | undefined;
 
 	private onSelectCallback?: (sessionId: string) => void;
 	private onDeleteCallback?: (sessionId: string) => void;
@@ -41,12 +44,19 @@ export class SessionListDialog extends DialogBase {
 		}
 	}
 
+	private askDelete(sessionId: string, event: Event) {
+		event.stopPropagation();
+		this.pendingDeleteId = sessionId;
+	}
+
+	private cancelDelete(event: Event) {
+		event.stopPropagation();
+		this.pendingDeleteId = undefined;
+	}
+
 	private async handleDelete(sessionId: string, event: Event) {
 		event.stopPropagation();
-
-		if (!confirm(i18n("Delete this session?"))) {
-			return;
-		}
+		this.pendingDeleteId = undefined;
 
 		try {
 			const storage = getAppStorage();
@@ -74,6 +84,8 @@ export class SessionListDialog extends DialogBase {
 	}
 
 	private handleSelect(sessionId: string) {
+		// A row that asks for a delete confirmation is not a selection.
+		if (this.pendingDeleteId === sessionId) return;
 		this.closedViaSelection = true;
 		if (this.onSelectCallback) {
 			this.onSelectCallback(sessionId);
@@ -127,17 +139,39 @@ export class SessionListDialog extends DialogBase {
 														${session.messageCount} ${i18n("messages")} · ${formatUsage(session.usage)}
 													</div>
 												</div>
-												<button
-													class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/10 text-destructive transition-opacity"
-													@click=${(e: Event) => this.handleDelete(session.id, e)}
-													title=${i18n("Delete")}
-												>
-													<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-														<path d="M3 6h18"></path>
-														<path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-														<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-													</svg>
-												</button>
+												${
+													this.pendingDeleteId === session.id
+														? html`
+															<div class="flex items-center gap-2 text-sm" role="alertdialog">
+																<span class="text-destructive">${i18n("Delete this session?")}</span>
+																<button
+																	class="px-2 py-1 rounded bg-destructive text-white hover:bg-destructive/90"
+																	@click=${(e: Event) => this.handleDelete(session.id, e)}
+																>
+																	${i18n("Delete")}
+																</button>
+																<button
+																	class="px-2 py-1 rounded border border-border hover:bg-secondary"
+																	@click=${(e: Event) => this.cancelDelete(e)}
+																>
+																	${i18n("Cancel")}
+																</button>
+															</div>
+														`
+														: html`
+															<button
+																class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/10 text-destructive transition-opacity"
+																@click=${(e: Event) => this.askDelete(session.id, e)}
+																title=${i18n("Delete")}
+															>
+																<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+																	<path d="M3 6h18"></path>
+																	<path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+																	<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+																</svg>
+															</button>
+														`
+												}
 											</div>
 										`,
 										)

@@ -20,7 +20,7 @@ export class ProvidersModelsTab extends SettingsTab {
 	@state() private customProviders: CustomProvider[] = [];
 	@state() private providerStatus: Map<
 		string,
-		{ modelCount: number; status: "connected" | "disconnected" | "checking" }
+		{ modelCount: number; status: "connected" | "disconnected" | "checking"; error?: string }
 	> = new Map();
 
 	override async connectedCallback() {
@@ -134,6 +134,7 @@ export class ProvidersModelsTab extends SettingsTab {
 											.provider=${provider}
 											.isAutoDiscovery=${isAutoDiscovery(provider.type)}
 											.status=${this.providerStatus.get(provider.id)}
+											.confirmDelete=${true}
 											.onRefresh=${(p: CustomProvider) => this.refreshProvider(p)}
 											.onEdit=${(p: CustomProvider) => this.editProvider(p)}
 											.onDelete=${(p: CustomProvider) => this.deleteProvider(p)}
@@ -177,19 +178,19 @@ export class ProvidersModelsTab extends SettingsTab {
 
 			console.log(`Refreshed ${models.length} models from ${provider.name}`);
 		} catch (error) {
-			this.providerStatus.set(provider.id, { modelCount: 0, status: "disconnected" });
+			// Shown on the provider's card (window.alert is ignored by a sandboxed host).
+			this.providerStatus.set(provider.id, {
+				modelCount: 0,
+				status: "disconnected",
+				error: `Failed to refresh provider: ${error instanceof Error ? error.message : String(error)}`,
+			});
 			this.requestUpdate();
 
 			console.error(`Failed to refresh provider ${provider.name}:`, error);
-			alert(`Failed to refresh provider: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
 	private async deleteProvider(provider: CustomProvider) {
-		if (!confirm("Are you sure you want to delete this provider?")) {
-			return;
-		}
-
 		try {
 			const storage = getAppStorage();
 			await storage.customProviders.delete(provider.id);

@@ -101,6 +101,15 @@ Behavioral changes made in this fork that upstream `packages/web-ui` does not ha
   upstream snapshot too. Not run against the live xai/zai APIs, so that `complete` ends with `stopReason`
   `"stop"` within `maxTokens: 200` for these (reasoning) models is unverified. See `CHANGELOG.md`
   (Unreleased → Fixed).
+- `src/components/MessageEditor.ts`, `src/components/CustomProviderCard.ts`, `src/dialogs/CustomProviderDialog.ts`,
+  `src/dialogs/ProvidersModelsTab.ts`, `src/dialogs/SessionListDialog.ts`, `src/utils/i18n.ts` (2026-12-26): the
+  `window.alert()` and `window.confirm()` calls (14 in the upstream snapshot) are replaced by messages and questions
+  drawn in the component, because a sandboxed host without `allow-modals` (a VS Code webview) ignores both calls
+  and shows nothing. `MessageEditor` has a public `attachmentErrors: string[]` and an error row in the editor frame;
+  `CustomProviderCard` has `confirmDelete` and `status.error`; `SessionListDialog` and `CustomProviderDialog` keep
+  the state for the inline question and message; i18n has the new keys `Delete this provider?` and `Dismiss`.
+  Observed in a VS Code webview with the unmodified code: the calls ran and Chromium logged
+  `Ignored call to 'alert()'`. See `CHANGELOG.md` (Unreleased → Changed).
 
 ## Fork-layout follow-ups
 

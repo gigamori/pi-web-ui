@@ -22,6 +22,7 @@ export class CustomProviderDialog extends DialogBase {
 	@state() private apiKey = "";
 	@state() private testing = false;
 	@state() private testError = "";
+	@state() private saveError = "";
 	@state() private discoveredModels: Model<any>[] = [];
 
 	protected modalWidth = "min(800px, 90vw)";
@@ -58,6 +59,7 @@ export class CustomProviderDialog extends DialogBase {
 			this.discoveredModels = [];
 		}
 		this.testError = "";
+		this.saveError = "";
 		this.testing = false;
 	}
 
@@ -111,8 +113,10 @@ export class CustomProviderDialog extends DialogBase {
 	}
 
 	private async save() {
+		this.saveError = "";
+
 		if (!this.name || !this.baseUrl) {
-			alert(i18n("Please fill in all required fields"));
+			this.saveError = i18n("Please fill in all required fields");
 			return;
 		}
 
@@ -136,7 +140,7 @@ export class CustomProviderDialog extends DialogBase {
 			this.close();
 		} catch (error) {
 			console.error("Failed to save provider:", error);
-			alert(i18n("Failed to save provider"));
+			this.saveError = i18n("Failed to save provider");
 		}
 	}
 
@@ -253,7 +257,8 @@ export class CustomProviderDialog extends DialogBase {
 					</div>
 				</div>
 
-				<div class="p-6 flex-shrink-0 border-t border-border flex justify-end gap-2">
+				<div class="p-6 flex-shrink-0 border-t border-border flex justify-end items-center gap-2">
+					${this.saveError ? html`<div role="alert" class="mr-auto text-sm text-destructive">${this.saveError}</div>` : ""}
 					${Button({
 						onClick: () => this.close(),
 						variant: "ghost",

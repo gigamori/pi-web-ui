@@ -1,14 +1,23 @@
 import { i18n } from "@mariozechner/mini-lit";
 import { Button } from "@mariozechner/mini-lit/dist/Button.js";
 import { html, LitElement, type TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import type { CustomProvider } from "../storage/stores/custom-providers-store.ts";
 
 @customElement("custom-provider-card")
 export class CustomProviderCard extends LitElement {
 	@property({ type: Object }) provider!: CustomProvider;
 	@property({ type: Boolean }) isAutoDiscovery = false;
-	@property({ type: Object }) status?: { modelCount: number; status: "connected" | "disconnected" | "checking" };
+	// `error` is shown under a disconnected status (why the last check or refresh failed).
+	@property({ type: Object }) status?: {
+		modelCount: number;
+		status: "connected" | "disconnected" | "checking";
+		error?: string;
+	};
+	// When true, Delete asks inside the card first and calls `onDelete` only on confirmation; when false
+	// (default), Delete calls `onDelete` at once and the host asks.
+	@property({ type: Boolean }) confirmDelete = false;
+	@state() private confirmingDelete = false;
 	@property() onRefresh?: (provider: CustomProvider) => void;
 	@property() onEdit?: (provider: CustomProvider) => void;
 	@property() onDelete?: (provider: CustomProvider) => void;
@@ -46,6 +55,11 @@ export class CustomProviderCard extends LitElement {
 			<div class="text-xs text-muted-foreground mt-1 flex items-center gap-1">
 				${statusIcon} ${statusText}
 			</div>
+			${
+				this.status.status === "disconnected" && this.status.error
+					? html`<div role="alert" class="text-xs text-destructive mt-1 break-words">${this.status.error}</div>`
+					: ""
+			}
 		`;
 	}
 
@@ -61,6 +75,31 @@ export class CustomProviderCard extends LitElement {
 						</div>
 						${this.renderStatus()}
 					</div>
+					${
+						this.confirmingDelete
+							? html`
+								<div class="flex items-center gap-2" role="alertdialog">
+									<span class="text-sm text-destructive">${i18n("Delete this provider?")}</span>
+									${Button({
+										onClick: () => {
+											this.confirmingDelete = false;
+											this.onDelete?.(this.provider);
+										},
+										variant: "destructive",
+										size: "sm",
+										children: i18n("Delete"),
+									})}
+									${Button({
+										onClick: () => {
+											this.confirmingDelete = false;
+										},
+										variant: "ghost",
+										size: "sm",
+										children: i18n("Cancel"),
+									})}
+								</div>
+							`
+							: html`
 					<div class="flex gap-2">
 						${
 							this.isAutoDiscovery && this.onRefresh
@@ -85,7 +124,10 @@ export class CustomProviderCard extends LitElement {
 						${
 							this.onDelete
 								? Button({
-										onClick: () => this.onDelete?.(this.provider),
+										onClick: () => {
+											if (this.confirmDelete) this.confirmingDelete = true;
+											else this.onDelete?.(this.provider);
+										},
 										variant: "ghost",
 										size: "sm",
 										children: i18n("Delete"),
@@ -93,6 +135,8 @@ export class CustomProviderCard extends LitElement {
 								: ""
 						}
 					</div>
+							`
+					}
 				</div>
 			</div>
 		`;
